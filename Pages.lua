@@ -23,6 +23,9 @@ local SIZES = { ["10"] = 10, ["15"] = 15, ["40"] = 40 }
 -- In a match the Frames page edits the size being played.
 A.On("PLAYER_ENTERING_WORLD", function() if A.zone.size then E.editSize = A.zone.size end end)
 local category
+function A.OpenPage()
+    if category then Settings.OpenToCategory(category:GetID()) end
+end
 SettingsRegistrar:AddRegistrant(function()
     local layout
     category, layout = Settings.RegisterVerticalLayoutCategory("AutoBG")
@@ -75,6 +78,8 @@ SettingsRegistrar:AddRegistrant(function()
         "Queue now", function() A.Queue.QueueAll() end, nil, false,
         "Ticked: once per session at login, outside a battleground. Queue now: everything ticked above."))
     Button(layout, "Leave queues", "Leave", function() A.Queue.LeaveQueues() end, "Leave every queue you are in.")
+    Switch(category, "minimap", "Minimap button", "A button on the minimap: click it to queue for any battleground or arena or to leave; right-click it for this page.")
+    Settings.GetSetting("AutoBG_minimap"):SetValueChangedCallback(function() A.MinimapButton() end)
     Switch(category, "popAlert", "Sound and flash when it pops", "The ready-check sound three times and the taskbar flash. The chat line always shows.")
     Section(layout, "The match")
     Switch(category, "release", "Release spirit when you die", "In a battleground, not in an arena, and not with a Soulstone or Reincarnation ready.")
@@ -175,7 +180,7 @@ SlashCmdList.AUTOBG = function(msg)
         A.Carriers.TargetEnemy()
     elseif word == "sap" then
         A.SapCard()
-    elseif category then
-        Settings.OpenToCategory(category:GetID())
+    else
+        A.OpenPage()
     end
 end

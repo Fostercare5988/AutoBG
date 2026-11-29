@@ -152,6 +152,11 @@ function Q.QueueAll(only, quiet)
     Step()
 end
 
+-- For the minimap button: the battlegrounds in the page's order, whether one is
+-- queued, a status name's battleground, and the arena type picked on the page.
+Q.ORDER, Q.Held, Q.Map = ORDER, Held, Map
+function Q.ArenaLabel() return (select(2, ArenaType())) end
+
 function Q.LeaveQueues()
     Stop()
     Q.rejoin = nil

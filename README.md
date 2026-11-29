@@ -47,6 +47,10 @@ have not moved a frame uses the place it has outside.
   every frame so you can drag it into place.
 - `/abg q` queues everything ticked; `/abg q wsg`, `ab`, `av` or `arena` queues one.
 - `/abg leave` leaves your queues.
+- The **minimap button** opens the queue menu: Queue now, any battleground or
+  the arena on its own, Leave queues. Its tooltip says what you are queued for
+  and for how long. Right-click it for the settings; drag it round the
+  minimap; a switch on the settings page hides it.
 - `/abg efc` targets the enemy flag carrier.
 - `/abg sap` casts Sap on the enemy on the stealth card, your target kept. A
   macro with `/abg sap` and `/aa sap` on one key works everywhere.

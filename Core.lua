@@ -13,7 +13,8 @@ A.db = db
 -- Claude's choices.
 A.DEFAULTS = { queueWSG = false, queueAB = false, queueAV = true, teamsWSG = "fa", teamsAB = "fa",
     queueArena = false, arenaType = "skirmish", queueOnLogin = true, popAlert = true, leave = true, rejoin = true, release = true,
-    barWidth = 200, barHeight = 22, spy = true, spyRows = 10, spySounds = true, sapClick = false }
+    barWidth = 200, barHeight = 22, spy = true, spyRows = 10, spySounds = true, sapClick = false,
+    minimap = true, minimapAngle = 290 } -- 1.1.0: the minimap button and the angle it was dragged to
 A.SIZE_DEFAULTS = {
     [10] = { show = true, hideRealm = true, yards = true, width = 195, height = 25, text = 20 },
     [15] = { show = true, hideRealm = true, yards = true, width = 145, height = 20, text = 15 },

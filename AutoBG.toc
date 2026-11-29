@@ -3,7 +3,7 @@
 ## Notes: Battlegrounds and arenas with less clicking: queues, timers, flag carriers, enemy frames and an open-world enemy list
 ## Author: Fostercare5988
 ## X-Maintainer: Fostercare5988
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: AutoBGDB
 ## LoadSavedVariablesFirst: 1
 Core.lua
@@ -15,3 +15,4 @@ Enemies.lua
 FlagWatch.lua
 Spy.lua
 Pages.lua
+Minimap.lua
