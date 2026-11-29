@@ -449,8 +449,8 @@ end
 -- C_PlayerInfo one: SuperWoW's global has another shape). Kept a minute.
 local POS, LAST_FOR = C_PlayerInfo.UnitPosition, 60
 local function Spot(e, unit)
-    local y, x = POS(unit)
-    if y then e.lastX, e.lastY = x, y end
+    local x, y = POS(unit)
+    if x then e.lastX, e.lastY = x, y end
 end
 local InView
 -- Gap 1's look: the 80-yard stripe and the yards, a text written only when the
@@ -458,7 +458,7 @@ local InView
 local function Range()
     local changed, aged = false, false
     local show = db.sizes[frames[Size()].key].yards
-    local now, py, px = GetTime(), nil, nil
+    local now, px, py = GetTime(), nil, nil
     for _, e in ipairs(roster) do
         if e.sample then
         elseif e.visible then
@@ -466,8 +466,8 @@ local function Range()
         elseif e.lastX and e.hiddenAt then
             local n
             if now - e.hiddenAt < LAST_FOR then
-                if not py then py, px = POS("player") end
-                if py then
+                if not px then px, py = POS("player") end
+                if px then
                     local dx, dy = px - e.lastX, py - e.lastY
                     n = math.floor(math.sqrt(dx * dx + dy * dy) + 0.5)
                 end

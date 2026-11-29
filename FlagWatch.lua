@@ -1,8 +1,10 @@
 -- AutoBG flag watch, Arathi Basin only: an enemy in sight starting an Opening
 -- cast, or one who comes out of stealth at a flag his side does not hold and
 -- stands there. Flag spots are learned from the assault and defend lines.
--- Positions: ### UnitPosition(unit), the C_PlayerInfo form. It returns posY first;
--- the spots are saved as x, y (the old addon's, read the same way).
+-- Positions: ### UnitPosition(unit), the C_PlayerInfo form: positionX (north)
+-- first. The spots are saved as x, y in that order. Before ClassicAPI 1.24.1 it
+-- gave y first (its commit 0e70023 swapped the values, not only the labels), and
+-- the old read, y then x, saved the same world order: the spots stand.
 local _, A = ...
 local db = A.db
 local FW = {}
@@ -17,7 +19,7 @@ local function Spots()
     return db.spots[id]
 end
 local function Pos(unit)
-    local y, x = C_PlayerInfo.UnitPosition(unit)
+    local x, y = C_PlayerInfo.UnitPosition(unit)
     return x, y
 end
 local function Nearest(spots, x, y, within)
@@ -84,7 +86,9 @@ function FW.Appeared(e)
 end
 
 -- Spots from the lines that name a player at a flag ("taken" names nobody):
--- the average of up to 10 places, refused within 15 yards of another base.
+-- the average of up to 10 places, refused within 15 yards of another base. Only
+-- from you or one in view: a teammate out of view has the last place the server
+-- sent, in whole yards, which can be from before he reached the flag.
 function FW.Line(node, lower, player)
     if not player then return end
     for e in pairs(marked) do
@@ -94,7 +98,7 @@ function FW.Line(node, lower, player)
     local spots = Spots()
     local unit = player == UnitName("player") and "player" or A.Token(player)
     local x, y
-    if unit then x, y = Pos(unit) end
+    if unit and UnitIsVisible(unit) then x, y = Pos(unit) end
     if not (spots and x) then return end
     local other = Nearest(spots, x, y, 15)
     if other and other ~= node then return end

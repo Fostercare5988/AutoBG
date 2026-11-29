@@ -95,12 +95,16 @@ local function Draw(side)
 end
 
 -- Ten times a second: drawn again only when the yard or the line of sight changes.
+-- A carrier of your group out of view still has yards, from the last place the
+-- server sent (### UnitDistanceSquared(unit)), grey: no line of sight to read.
 local function Look()
     for side, k in pairs(carrier) do
-        if k.guid and UnitIsVisible(k.guid) then
-            local y = A.Yards(k.guid)
+        local inView = k.guid and UnitIsVisible(k.guid)
+        local y = k.guid and A.Yards(k.guid)
+        if inView or y then
             local n = y and math.floor(y + 0.5)
-            if A.lookTick % 5 == 0 or k.blocked == nil then k.blocked = A.Blocked(k.guid) end
+            if not inView then k.blocked, k.away = true, true
+            elseif k.away or A.lookTick % 5 == 0 or k.blocked == nil then k.blocked, k.away = A.Blocked(k.guid), nil end
             if n ~= k.yards or k.blocked ~= k.drawnBlocked then
                 k.yards, k.drawnBlocked = n, k.blocked
                 Info(cards[side], k)
@@ -115,7 +119,7 @@ local function Follow()
     for _, k in pairs(carrier) do
         if k.guid then
             list[#list + 1] = k.guid
-            seen = seen or UnitIsVisible(k.guid)
+            seen = seen or UnitIsVisible(k.guid) or A.InGroup(k.name)
         end
     end
     for _, e in ipairs(EVENTS) do
