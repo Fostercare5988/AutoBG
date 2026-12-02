@@ -31,9 +31,11 @@ The arena frames and the arena stealth tracker are their own addon,
   targets, right click focuses.
 - **Flag warnings** in Arathi Basin: an enemy opening a flag, or coming out of
   stealth at one.
-- **Stealth card** while you see a hidden enemy (stealth, vanish, prowl, meld or
-  invisibility), at any distance or behind a wall, with his distance; it goes
-  when you no longer see him. A sound when he comes into sight; click to target.
+- **Stealth card** while you see a hidden enemy near you (stealth, vanish, prowl,
+  meld or invisibility), within 40 yards, behind a wall too, with his distance;
+  it goes when you no longer see him. One found already in stealth pops it at
+  once. A sound when he comes into sight; click to target. Someone hiding
+  farther off shows on his row and in the Spy list only.
   Rogues can switch on Sap on click (Spy page): the click casts Sap on him.
 - **Spy list** in the open world: the enemy players around you, with level,
   class, health and distance.

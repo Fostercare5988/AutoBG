@@ -16,7 +16,11 @@ local list, byGUID, notEnemy = {}, {}, {}
 -- distance, any wall. With several, the newest seen is on the card and the next
 -- takes his place when he goes. His yards follow on the card. A click targets
 -- him. The sound when one is newly seen: always in a battleground, elsewhere with
--- Warning sounds. AutoArena's card follows the same rule.
+-- Warning sounds. AutoArena's card follows the same rule. Only near (the player,
+-- 2026-12-02: "pop when we actually find enemies near us so we can sap fast"):
+-- within NEAR yards. A stealthed enemy is seen only close by, so one found hidden
+-- always is; one going into stealth farther off is his row's and the list's.
+local NEAR = 40
 local card = A.Card("AutoBG_SpyAlertWindow", -180)
 local STEALTH_ICON = { STEALTH = "Ability_Stealth", VANISH = "Ability_Vanish", PROWL = "Ability_Ambush",
     MELD = "Ability_Ambush", ["INVIS POT"] = "INV_Potion_25", CLOAK = "INV_Misc_Cape_18" }
@@ -58,9 +62,15 @@ function A.SapClick() if onCard then Hold(onCard) end end
 function A.SapCard()
     if onCard and onCard.guid then C_Spell.CastAtUnit("Sap", onCard.guid) end
 end
--- Called on every change of an entry's stealth, view or death.
+-- Called on every change of an entry's stealth, view or death, and at each whole
+-- yard of a hidden enemy in view. An entry with no GUID cannot be measured (only
+-- the tests' have none: an enemy in view always has one).
 function A.Detect(e, inBG)
-    local on = not e.sample and e.stealth and e.visible and not e.dead and true or nil
+    local on = nil
+    if not e.sample and e.stealth and e.visible and not e.dead then
+        local yards = e.guid and A.Yards(e.guid, true)
+        on = (not yards or yards <= NEAR) or nil
+    end
     if on == e.detected then
         if on and onCard == e and e.onCardAs ~= e.stealth then Hold(e) end -- Stealth became Vanish
         return
@@ -185,8 +195,9 @@ close:SetScript("OnClick", Clear)
 local watch = CreateFrame("Frame")
 local FOLLOW = { "UNIT_HEALTH", "UNIT_VISIBILITY_CHANGED", "UNIT_AURA_DELTA" }
 local guids, expiry = {}, nil
+-- Every enemy in view, shown in a row or not: a hidden one coming near pops the card.
 local function Look()
-    for i = 1, math.min(#list, db.spyRows) do
+    for i = 1, #list do
         local e = list[i]
         if e.visible then
             e.yards = A.Yards(e.guid, true)
@@ -196,6 +207,7 @@ local function Look()
                 e.shownYards, e.shownBlocked = n, e.blocked
                 local r = e.row
                 if r and r.entry == e then r.yards:SetText(A.YardText(e.yards, e.blocked, true)) end
+                if e.stealth then A.Detect(e, false) end
                 if e.detected then A.DetectYards(e) end
             end
         end
@@ -263,6 +275,12 @@ watch:SetScript("OnEvent", function(_, event, guid, a2)
         A.Detect(e, false)
         Schedule()
     elseif event == "UNIT_AURA_DELTA" then
+        -- A full update holds no lists: read every aura again (### UNIT_AURA_DELTA event).
+        if a2.isFullUpdate then
+            Hidden(e, guid)
+            A.Detect(e, false)
+            return
+        end
         local added = a2.addedAuraInstanceIDs
         for i = 1, added and #added or 0 do
             local a = C_UnitAuras.GetAuraDataByAuraInstanceID(guid, added[i], buf)
@@ -308,7 +326,14 @@ local function See(unit, guid)
     e.className, e.class = UnitClass(unit)
     local max = UnitHealthMax(unit)
     e.hp = max and max > 0 and UnitHealth(unit) / max or 1
+    local was = e.visible
     e.seen, e.visible = now, UnitIsVisible(guid) and true or nil
+    -- Found in view: is he hidden already? (A rogue in stealth walking up to you
+    -- brings no new aura, so only this read tells.)
+    if e.visible and not was then
+        Hidden(e, guid)
+        A.Detect(e, false)
+    end
     if fresh then S.Follow() else Schedule() end
     Draw()
     return true
