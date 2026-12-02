@@ -293,10 +293,12 @@ function A.WatchDistance(owner, fn)
 end
 -- A group member gives (0, true) also when his distance is not known (another
 -- map, no place sent yet); only a unit in view, you too, really stands at 0.
--- One out of view is measured at the last place the server sent.
-function A.Yards(unit)
+-- One out of view is measured at the last place the server sent. `visible`:
+-- whether he is in view, which each caller follows by UNIT_VISIBILITY_CHANGED,
+-- so the look asks the game nothing more.
+function A.Yards(unit, visible)
     local d, known = UnitDistanceSquared(unit)
-    if known and (d > 0 or UnitIsVisible(unit)) then return math.sqrt(d) end
+    if known and (d > 0 or visible) then return math.sqrt(d) end
 end
 -- "24 yd", each text made once (it is written twice a second for every enemy,
 -- carrier and Spy row in view). The battleground frames: white to 150 yards,

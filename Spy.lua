@@ -20,13 +20,20 @@ local list, byGUID, notEnemy = {}, {}, {}
 local card = A.Card("AutoBG_SpyAlertWindow", -180)
 local STEALTH_ICON = { STEALTH = "Ability_Stealth", VANISH = "Ability_Vanish", PROWL = "Ability_Ambush",
     MELD = "Ability_Ambush", ["INVIS POT"] = "INV_Potion_25", CLOAK = "INV_Misc_Cape_18" }
+-- The name in class colour, made once per name: the card's line is written
+-- again at each whole yard while a hidden enemy moves.
+local COLORED = {}
 local function Colored(name, class)
     local cc = class and RAID_CLASS_COLORS[class]
-    return (cc and string.format("|cff%02x%02x%02x", cc.r * 255, cc.g * 255, cc.b * 255) or "") .. A.StripRealm(name) .. "|r"
+    if not cc then return A.StripRealm(name) .. "|r" end
+    if not COLORED[name] then
+        COLORED[name] = string.format("|cff%02x%02x%02x", cc.r * 255, cc.g * 255, cc.b * 255) .. A.StripRealm(name) .. "|r"
+    end
+    return COLORED[name]
 end
 local seen, onCard = {}, nil
 local function Line(e)
-    local yards = e.guid and A.Yards(e.guid)
+    local yards = e.guid and A.Yards(e.guid, e.visible)
     return Colored(e.name, e.class) .. " is stealthed " .. (yards and math.floor(yards + 0.5) .. " yd away" or "nearby")
 end
 local function Hold(e)
@@ -182,7 +189,7 @@ local function Look()
     for i = 1, math.min(#list, db.spyRows) do
         local e = list[i]
         if e.visible then
-            e.yards = A.Yards(e.guid)
+            e.yards = A.Yards(e.guid, true)
             if A.lookTick % 5 == 0 or e.blocked == nil then e.blocked = A.Blocked(e.guid) end
             local n = e.yards and math.floor(e.yards + 0.5)
             if n ~= e.shownYards or e.blocked ~= e.shownBlocked then
@@ -358,11 +365,11 @@ plates:SetScript("OnEvent", function(_, event, a1, a2, a3, _, _, _, a7)
     end
 end)
 
--- Spy works in the open world with its switch on.
+-- Spy works in the open world with its switch on. A registered NamPower event
+-- is enabled (README.md, CVars: NP_EnableSpellGoEvents is a deprecated toggle
+-- since 4.5.0; EVENTS.md still calls it a gate), so no client setting is changed.
 function S.Sync()
     S.active = db.spy and not A.zone.pvp and not A.zone.raid or false
-    -- NamPower sends SPELL_GO_OTHER only with this switch on (EVENTS.md, default 0).
-    if S.active and GetCVar("NP_EnableSpellGoEvents") ~= "1" then SetCVar("NP_EnableSpellGoEvents", "1") end
     for _, ev in ipairs(SIGHT) do
         if S.active then plates:RegisterEvent(ev) else plates:UnregisterEvent(ev) end
     end
@@ -371,7 +378,21 @@ function S.Sync()
     Waiting()
     if not S.active then Clear() else S.Follow(); Draw() end
 end
-A.On("PLAYER_ENTERING_WORLD", S.Sync)
+-- A loading screen fires no UNIT_VISIBILITY_CHANGED (### UNIT_VISIBILITY_CHANGED
+-- event): who is still in view is read again, or the ones seen before a portal
+-- or a dungeon would stay "in view", the card up and the look running, for good.
+A.On("PLAYER_ENTERING_WORLD", function()
+    local now = GetTime()
+    for _, e in ipairs(list) do
+        local visible = not e.sample and e.guid and UnitIsVisible(e.guid) and true or nil
+        if visible ~= e.visible then
+            e.visible, e.seen = visible, now
+            if not visible then e.yards = nil end
+            A.Detect(e, false)
+        end
+    end
+    S.Sync()
+end)
 A.On("ZONE_CHANGED_NEW_AREA", S.Sync)
 function S.Layout() Draw() end
 

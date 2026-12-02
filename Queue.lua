@@ -39,8 +39,10 @@ local function Map(name)
 end
 
 -- Deserter by name: 26013 is in no OctoWoW source (### C_UnitAuras.GetAuraDataBySpellName).
+-- It is read at each aura you gain or lose outside a match: into one table (buf).
+local buf = {}
 local function Deserter()
-    local aura = C_UnitAuras.GetAuraDataBySpellName("player", "Deserter", "HARMFUL")
+    local aura = C_UnitAuras.GetAuraDataBySpellName("player", "Deserter", "HARMFUL", buf)
     if not aura then return nil end
     local left = aura.expirationTime and aura.expirationTime > 0 and math.floor(aura.expirationTime - GetTime()) or 0
     return "|cffff5555Deserter|r" .. (left > 0 and string.format(" (%d:%02d left)", math.floor(left / 60), left % 60) or "")
@@ -104,7 +106,11 @@ local function Row(map)
 end
 frame:RegisterEvent("BATTLEFIELDS_SHOW")
 frame:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
-frame:RegisterUnitEvent("UNIT_AURA_DELTA", "player")
+-- Deserter comes and goes outside a match: your auras are followed there, not
+-- through every buff and debuff of a fight.
+A.OnZone(function()
+    if A.zone.pvp then frame:UnregisterEvent("UNIT_AURA_DELTA") else frame:RegisterUnitEvent("UNIT_AURA_DELTA", "player") end
+end)
 
 -- Queue for everything picked, one request every 2.2 s.
 local list, nextIndex, step, afterAlive = {}, 1, nil, false

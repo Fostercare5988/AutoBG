@@ -480,7 +480,7 @@ local function Range()
                 if r then r.yards:SetText(n and LastText(n) or "") end
             end
         end
-        local yards = e.visible and e.guid and A.Yards(e.guid)
+        local yards = e.visible and e.guid and A.Yards(e.guid, true)
         if e.sample then yards = e.yards end -- the preview's made-up distance stays
         local n = yards and math.floor(yards + 0.5) or nil
         local near = n and n <= 80 or nil

@@ -70,7 +70,7 @@ local function Info(c, k)
     local n = k.stacks or 0
     if n > 0 and not STACKS[n] then STACKS[n] = n .. "x" end
     c.stacks:SetText(STACKS[n] or "")
-    c.yards:SetText(A.YardText(k.guid and A.Yards(k.guid), k.blocked))
+    c.yards:SetText(A.YardText(k.guid and A.Yards(k.guid, k.visible), k.blocked))
 end
 local function Stacks(k)
     k.stacks = 0
@@ -97,13 +97,13 @@ end
 -- Ten times a second: drawn again only when the yard or the line of sight changes.
 -- A carrier of your group out of view still has yards, from the last place the
 -- server sent (### UnitDistanceSquared(unit)), grey: no line of sight to read.
+-- k.visible follows UNIT_VISIBILITY_CHANGED: the look asks nothing of the view.
 local function Look()
     for side, k in pairs(carrier) do
-        local inView = k.guid and UnitIsVisible(k.guid)
-        local y = k.guid and A.Yards(k.guid)
-        if inView or y then
+        local y = k.guid and A.Yards(k.guid, k.visible)
+        if k.visible or y then
             local n = y and math.floor(y + 0.5)
-            if not inView then k.blocked, k.away = true, true
+            if not k.visible then k.blocked, k.away = true, true
             elseif k.away or A.lookTick % 5 == 0 or k.blocked == nil then k.blocked, k.away = A.Blocked(k.guid), nil end
             if n ~= k.yards or k.blocked ~= k.drawnBlocked then
                 k.yards, k.drawnBlocked = n, k.blocked
@@ -119,7 +119,7 @@ local function Follow()
     for _, k in pairs(carrier) do
         if k.guid then
             list[#list + 1] = k.guid
-            seen = seen or UnitIsVisible(k.guid) or A.InGroup(k.name)
+            seen = seen or k.visible or A.InGroup(k.name)
         end
     end
     for _, e in ipairs(EVENTS) do
@@ -137,7 +137,7 @@ frame:SetScript("OnEvent", function(_, event, guid, info)
             end
             if event == "UNIT_HEALTH" then Health(cards[side], guid)
             elseif event == "UNIT_AURA_DELTA" then Stacks(k); Info(cards[side], k)
-            else Draw(side) end
+            else k.visible = info and true or nil; Draw(side) end
         end
     end
     if event == "UNIT_VISIBILITY_CHANGED" then Follow() end
@@ -147,8 +147,11 @@ local function Set(side, name, guid)
     name = string.gsub(name, "^%s*(.-)%s*$", "%1")
     A.NoteSide(name, side)
     local token = not guid and A.Token(name)
-    carrier[side] = { name = name, guid = guid or token and UnitGUID(token) }
-    Stacks(carrier[side])
+    local k = { name = name, guid = guid or token and UnitGUID(token) }
+    -- In view now; from here on UNIT_VISIBILITY_CHANGED says.
+    k.visible = k.guid and UnitIsVisible(k.guid) and true or nil
+    carrier[side] = k
+    Stacks(k)
     Follow()
     Draw(side)
 end
@@ -196,7 +199,12 @@ end)
 -- The enemies' roster tells of a GUID it learned.
 function C.Learn(name, guid)
     for side, k in pairs(carrier) do
-        if k.name == name and k.guid ~= guid then k.guid = guid; Stacks(k); Follow(); Draw(side) end
+        if k.name == name and k.guid ~= guid then
+            k.guid, k.visible = guid, UnitIsVisible(guid) and true or nil
+            Stacks(k)
+            Follow()
+            Draw(side)
+        end
     end
 end
 
