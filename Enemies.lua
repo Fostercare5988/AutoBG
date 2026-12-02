@@ -492,7 +492,6 @@ local function Range()
             e.yards, e.blocked = n, blocked
             local r = show and not e.dead and e.visible and RowOf(e)
             if r then r.yards:SetText(A.YardText(n, blocked)) end
-            if e.stealth then A.Detect(e, true) end -- the card is for one near
             if e.detected then A.DetectYards(e) end
         end
     end

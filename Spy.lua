@@ -16,11 +16,9 @@ local list, byGUID, notEnemy = {}, {}, {}
 -- distance, any wall. With several, the newest seen is on the card and the next
 -- takes his place when he goes. His yards follow on the card. A click targets
 -- him. The sound when one is newly seen: always in a battleground, elsewhere with
--- Warning sounds. AutoArena's card follows the same rule. Only near (the player,
--- 2026-12-02: "pop when we actually find enemies near us so we can sap fast"):
--- within NEAR yards. A stealthed enemy is seen only close by, so one found hidden
--- always is; one going into stealth farther off is his row's and the list's.
-local NEAR = 40
+-- Warning sounds. AutoArena's card follows the same rule. No yards rule (the
+-- player, 2026-12-02: "a user of the addon does not need a limit"; Perception,
+-- Catseye Elixir and the anti-stealth items show a hider farther off).
 local card = A.Card("AutoBG_SpyAlertWindow", -180)
 local STEALTH_ICON = { STEALTH = "Ability_Stealth", VANISH = "Ability_Vanish", PROWL = "Ability_Ambush",
     MELD = "Ability_Ambush", ["INVIS POT"] = "INV_Potion_25", CLOAK = "INV_Misc_Cape_18" }
@@ -62,15 +60,9 @@ function A.SapClick() if onCard then Hold(onCard) end end
 function A.SapCard()
     if onCard and onCard.guid then C_Spell.CastAtUnit("Sap", onCard.guid) end
 end
--- Called on every change of an entry's stealth, view or death, and at each whole
--- yard of a hidden enemy in view. An entry with no GUID cannot be measured (only
--- the tests' have none: an enemy in view always has one).
+-- Called on every change of an entry's stealth, view or death.
 function A.Detect(e, inBG)
-    local on = nil
-    if not e.sample and e.stealth and e.visible and not e.dead then
-        local yards = e.guid and A.Yards(e.guid, true)
-        on = (not yards or yards <= NEAR) or nil
-    end
+    local on = not e.sample and e.stealth and e.visible and not e.dead and true or nil
     if on == e.detected then
         if on and onCard == e and e.onCardAs ~= e.stealth then Hold(e) end -- Stealth became Vanish
         return
@@ -195,9 +187,8 @@ close:SetScript("OnClick", Clear)
 local watch = CreateFrame("Frame")
 local FOLLOW = { "UNIT_HEALTH", "UNIT_VISIBILITY_CHANGED", "UNIT_AURA_DELTA" }
 local guids, expiry = {}, nil
--- Every enemy in view, shown in a row or not: a hidden one coming near pops the card.
 local function Look()
-    for i = 1, #list do
+    for i = 1, math.min(#list, db.spyRows) do
         local e = list[i]
         if e.visible then
             e.yards = A.Yards(e.guid, true)
@@ -207,7 +198,6 @@ local function Look()
                 e.shownYards, e.shownBlocked = n, e.blocked
                 local r = e.row
                 if r and r.entry == e then r.yards:SetText(A.YardText(e.yards, e.blocked, true)) end
-                if e.stealth then A.Detect(e, false) end
                 if e.detected then A.DetectYards(e) end
             end
         end
