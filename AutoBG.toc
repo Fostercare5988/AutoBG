@@ -3,7 +3,7 @@
 ## Notes: Battlegrounds and arenas with less clicking: queues, timers, flag carriers, enemy frames and an open-world enemy list
 ## Author: Fostercare5988
 ## X-Maintainer: Fostercare5988
-## Version: 1.1.1
+## Version: 1.1.2
 ## IconTexture: Interface\AddOns\AutoBG\media\AutoBG-Icon
 ## SavedVariables: AutoBGDB
 ## LoadSavedVariablesFirst: 1
