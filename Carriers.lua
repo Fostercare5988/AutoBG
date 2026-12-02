@@ -65,7 +65,7 @@ local function Health(c, guid)
     c.health:SetValue(max > 0 and hp / max or 1)
     c.pct:SetText(max > 0 and A.PCT[math.floor(hp / max * 100 + 0.5)] or "")
 end
-local STACKS = {}
+local STACKS, buf = {}, {} -- buf: one aura table, filled at each read
 local function Info(c, k)
     local n = k.stacks or 0
     if n > 0 and not STACKS[n] then STACKS[n] = n .. "x" end
@@ -75,7 +75,7 @@ end
 local function Stacks(k)
     k.stacks = 0
     for _, name in ipairs(ASSAULT) do
-        local aura = k.guid and C_UnitAuras.GetAuraDataBySpellName(k.guid, name, "HARMFUL")
+        local aura = k.guid and C_UnitAuras.GetAuraDataBySpellName(k.guid, name, "HARMFUL", buf)
         if aura then k.stacks = aura.applications end
     end
 end
@@ -170,7 +170,7 @@ function C.Aura(name, guid, spellId, instance)
     if not (k and k.name == name and k.guid == guid) then Set(side, name, guid) end
     carrier[side].aura = instance
 end
-local group, slots, buf = CreateFrame("Frame"), {}, {}
+local group, slots = CreateFrame("Frame"), {}
 local function Scan(unit)
     if not UnitExists(unit) then return end
     C_UnitAuras.GetAuraSlots(unit, "HELPFUL", nil, nil, slots)
