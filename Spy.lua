@@ -380,9 +380,7 @@ plates:SetScript("OnEvent", function(_, event, a1, a2, a3, _, _, _, a7)
     end
 end)
 
--- Spy works in the open world with its switch on. A registered NamPower event
--- is enabled (README.md, CVars: NP_EnableSpellGoEvents is a deprecated toggle
--- since 4.5.0; EVENTS.md still calls it a gate), so no client setting is changed.
+-- Spy works in the open world with its switch on.
 function S.Sync()
     S.active = db.spy and not A.zone.pvp and not A.zone.raid or false
     for _, ev in ipairs(SIGHT) do
